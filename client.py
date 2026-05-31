@@ -11,20 +11,12 @@ class VideoStreamClient:
 
     def get_file_size(self,filename:str)->Optional[int]:
         try:
-            headers={'Range':'bytes=0-0'}
             response=self.session.head(
                 f'{self.server_url}/videos/{filename}',
-                headers=headers,
                 timeout=REQUEST_TIMEOUT
             )
 
-            if response.status_code in [200,206]:
-
-                content_range=response.headers.get('Content-Range')
-                if content_range:
-                    total_size=int(content_range.split('/'[-1]))
-                    return total_size
-                
+            if response.status_code == 200:
                 content_length = response.headers.get('Content-Length')
                 if content_length:
                     return int(content_length)
@@ -56,6 +48,10 @@ class VideoStreamClient:
             
             print(f"Total file size :{total_size/(1024*1024):.2f}MB")
 
+            headers = {'Range': f'bytes={start_byte}-'} if start_byte > 0 else {}
+            
+            print(f"Downloading from byte {start_byte} to {total_size-1}")
+
             response=self.session.get(
                 f'{self.server_url}/videos/{filename}',
                 headers=headers,
@@ -76,14 +72,15 @@ class VideoStreamClient:
                         bytes_download+=len(chunk)
 
                         progress=(bytes_download/total_size)*100
+                        print(progress)
                         print(
-                               f"Downloaded: {bytes_downloaded / (1024*1024):.2f}MB / "
+                               f"Downloaded: {bytes_download / (1024*1024):.2f}MB / "
                             f"{total_size / (1024*1024):.2f}MB ({progress:.1f}%)",
                             end='\r'
                         )
 
-                        print("\n Download complete!!")
-                        return True
+                print("\n Download complete!!")
+                return True
                     
         except requests.exceptions.RequesException as e:
             print(f"Download error:{e}")
@@ -109,11 +106,12 @@ if __name__ =='__main__':
         print(f"Error fetching videos:{e}")
 
     print("\n Downloading video...")
-    client.download_video(
-        filename='sample.mp4',
-        output_path='./downloaded_video.mp4',
-        resume=True
-    )
+    if videos:
+        client.download_video(
+            filename=videos[0]['name'],
+            output_path='./downloaded_video.mp4',
+            resume=True
+        )
 
 
         

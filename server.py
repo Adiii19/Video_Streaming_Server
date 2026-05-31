@@ -8,7 +8,7 @@ logger=logging.getLogger(__name__)
 
 app=Flask(__name__)
 
-@app.route('/videos/<filename>',methods=['GET'])
+@app.route('/videos/<filename>',methods=['GET','HEAD'])
 def stream_video(filename:str):
     try:
         video_path=VideoHandler.get_video_path(filename)
@@ -18,6 +18,17 @@ def stream_video(filename:str):
             return jsonify({'error':'Video not found'}),404
         
         file_size=VideoHandler.get_file_size(video_path)
+
+        # HEAD request: return headers only so clients can determine file size
+        if request.method == 'HEAD':
+            return Response(
+                status=200,
+                headers={
+                    'Content-Length': str(file_size),
+                    'Content-Type': VideoHandler.get_mime_type(video_path),
+                    'Accept-Ranges': 'bytes',
+                }
+            )
 
         range_header=request.headers.get('Range')
 
@@ -34,7 +45,7 @@ def stream_video(filename:str):
             headers={
                 'Content-Length':str(file_size),
                 'Content-Type':VideoHandler.get_mime_type(video_path),
-                'Accept_ranges':'bytes',
+                'Accept-Ranges':'bytes',
                 'Cache-Control':'no-cache,no-store,must-revalidate'
             }
             )
@@ -46,7 +57,7 @@ def stream_video(filename:str):
             return Response(
                 status=416,
                 headers={
-                    'Content-RAnge':f'bytes*/{file_size}'
+                    'Content-Range':f'bytes */{file_size}'
                 }
             )
         
@@ -109,6 +120,6 @@ def not_found(error):
     """Handle 404 errors."""
     return jsonify({'error': 'Endpoint not found'}), 404
 
-if __name__=='main':
+if __name__=='__main__':
     logger.info(f"Starting Video Streaming Server on {SERVER_HOST}:{SERVER_PORT}")
-    app.run(host=SERVER_HOST, port=SERVER_PORT, debug=DEBUG)
+    app.run(host=SERVER_HOST, port=SERVER_PORT, debug=DEBUG, threaded=True)

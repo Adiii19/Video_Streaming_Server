@@ -93,7 +93,7 @@ class VideoHandler:
             content_length=(end-start)+1
 
             return{
-                'Content-Range':f'bytes{start}-{end}/{file_size}',
+                'Content-Range':f'bytes {start}-{end}/{file_size}',
                 'Content-Length': str(content_length),
                 'Content-Type':VideoHandler.get_mime_type(filepath),
                 'Accept-Ranges':'bytes',
